@@ -1,34 +1,19 @@
-let _iob = null;
-let _cfg = {
-    project: "",
-    debugging: false
-};
+'use strict'
 
-
-// ============================================================
-// Initialisierung
-// ============================================================
-
-function helperInit(iob, config = {}) {
+function create(iob, config = {}) {
 
     if (!iob) {
-        throw new Error("(f) helperInit| ioBroker-Kontext fehlt.");
+        throw new Error("(f) create| ioBroker-Kontext fehlt.");
     }
 
-    _iob = iob;
+    const _iob = iob;
 
-    _cfg.project = config.project || "";
-    _cfg.debugging = config.debugging === true;
+    const _cfg = {
+        project: config.project || "",
+        debugging: config.debugging === true
+    };
 
-    if (_cfg.debugging) {
-        _iob.log(
-            `(f) helperInit| project='${_cfg.project}'`,
-            "info"
-        );
-    }
-}
-
-
+ 
 // ============================================================
 // Logging
 // ============================================================
@@ -493,19 +478,18 @@ async function dpCreateObject({
 
         return false;
     }
+  }
+
+  return {
+        dpCreate,
+        dpRead,
+        dpWrite,
+        dpExists,
+        dpDelete,
+        dpCreateObject
+  };
 }
 
-
-// ============================================================
-// Export
-// ============================================================
-
 module.exports = {
-    helperInit,
-    dpCreate,
-    dpRead,
-    dpWrite,
-    dpExists,
-    dpDelete,
-    dpCreateObject
+    create
 };

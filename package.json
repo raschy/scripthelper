@@ -1,6 +1,6 @@
 {
     "name": "scripthelper",
-    "version": "0.1.2",
-    "description": "Testmodul fuer ioBroker JavaScript Adapter",
+    "version": "0.1.3",
+    "description": "Externes Modul fuer ioBroker JavaScript Adapter",
     "main": "helper.js"
 }
