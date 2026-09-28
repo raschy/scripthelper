@@ -27,6 +27,116 @@ function logDebug(message) {
 
 /**
  * =========================================================================
+ * withProject()
+ * -------------------------------------------------------------------------
+ * Erzeugt einen Helper-Kontext für ein anderes Projekt.
+ *
+ * Der neue Kontext verwendet:
+ *   - denselben ioBroker-Kontext
+ *   - dieselbe Debug-Einstellung
+ *   - das angegebene Projekt
+ *
+ * Beispiel:
+ *
+ *   const wm = Helper.withProject(
+ *       "0_userdata.0.Hausgeraete.Waschmaschine"
+ *   );
+ *
+ *   await wm.dpCreate({
+ *       id: "Zustand",
+ *       name: "Zustand",
+ *       type: "string"
+ *   });
+ *
+ * =========================================================================
+ */
+function withProject(project) {
+
+    if (!project || typeof project !== "string") {
+        throw new Error(
+            "(f) withProject| Projekt-ID fehlt oder ist ungültig."
+        );
+    }
+
+    project = project.trim();
+
+    if (!project) {
+        throw new Error(
+            "(f) withProject| Projekt-ID ist leer."
+        );
+    }
+
+    return {
+        dpCreate: async function(options) {
+            return dpCreate({
+                ...options,
+                _project: project
+            });
+        },
+
+        dpRead: function(id, defaultValue = null) {
+            return dpRead(id, defaultValue, project);
+        },
+
+        dpWrite: async function(id, value, ack = false) {
+            return dpWrite(id, value, ack, project);
+        },
+
+        dpExists: function(id) {
+            return dpExists(id, project);
+        },
+
+        dpDelete: async function(id) {
+            return dpDelete(id, project);
+        },
+
+        dpCreateObject: async function(options) {
+            return dpCreateObject({
+                ...options,
+                _project: project
+            });
+        }
+    };
+}
+
+function resolveDpForProject(dp, project) {
+
+    if (dp === null || dp === undefined) {
+        throw new Error("(f) resolveDp| Datenpunkt-ID fehlt.");
+    }
+
+    const original = String(dp);
+    dp = original.trim();
+
+    if (dp.length === 0) {
+        throw new Error("(f) resolveDp| Datenpunkt-ID ist leer.");
+    }
+
+    // Bereits absolute ID -> unverändert verwenden
+    if (dp.startsWith("0_userdata.0.") ||
+        /^[A-Za-z0-9_-]+\.\d+\./.test(dp)) {
+        return dp;
+    }
+
+    // Relative ID -> Projekt davor setzen
+    dp = dp.replace(/\s+/g, "_");
+    dp = dp.replace(/[^A-Za-z0-9_\-äöüÄÖÜß.]/g, "_");
+    dp = dp.replace(/_+/g, "_");
+    dp = dp.replace(/\.+/g, ".");
+    dp = dp.replace(/^[._]+|[._]+$/g, "");
+
+    if (!dp) {
+        throw new Error(
+            "(f) resolveDp| Datenpunkt-ID enthält keine gültigen Zeichen."
+        );
+    }
+
+    return `${project}.${dp}`;
+}
+
+
+/**
+ * =========================================================================
  * resolveDp()
  * -------------------------------------------------------------------------
  * Erzeugt aus einer Kurz-ID oder vollständigen ID eine gültige
@@ -217,27 +327,23 @@ async function dpCreate({
     desc = "",
     type,
     unit = "",
-    write = false
+    write = false,
+    _project = null
 }) {
 
     if (!_iob) {
         throw new Error("(f) dpCreate| Helper nicht initialisiert.");
     }
 
-    const dp = resolveDp(id);
+    //const dp = resolveDp(id);
+	const dp = _project ? resolveDpForProject(id, _project) : resolveDp(id);
 
     if (!isValidDpType(type)) {
-        throw new Error(
-            `(f) dpCreate| Ungültiger Datentyp '${type}' für '${id}'.`
-        );
+        throw new Error(`(f) dpCreate| Ungültiger Datentyp '${type}' für '${id}'.`);
     }
 
     if (_iob.existsObject(dp)) {
-
-        logDebug(
-            `(f) dpCreate| Datenpunkt "${dp}" existiert bereits!`
-        );
-
+        logDebug(`(f) dpCreate| Datenpunkt "${dp}" existiert bereits!`);
         return dp;
     }
 
@@ -249,10 +355,7 @@ async function dpCreate({
         write
     });
 
-    logDebug(
-        `(f) dpCreate| Erzeuge neuen Datenpunkt "${dp}" (${type})`
-    );
-
+    logDebug(`(f) dpCreate| Erzeuge neuen Datenpunkt "${dp}" (${type})`);
     await _iob.createStateAsync(dp, common);
 
     return dp;
@@ -266,29 +369,21 @@ async function dpCreate({
  * Lesen aus Datenpunkt
  * =========================================================================
  */
-function dpRead(dp, defaultValue = null) {
-
-    if (!_iob) {
-        throw new Error("(f) dpRead| Helper nicht initialisiert.");
-    }
-
-    dp = resolveDp(dp);
+function dpRead(id, defaultValue = null, _project = null) {
+    if (!_iob) {throw new Error("(f) dpRead| Helper nicht initialisiert.");}
+	
+    //const dp = resolveDp(id);
+	const dp = _project ? resolveDpForProject(id, _project) : resolveDp(id);
 
     if (!_iob.existsObject(dp)) {
-
         logDebug(`(f) dpRead| '${dp}' existiert nicht.`);
-
         return defaultValue;
     }
 
     const state = _iob.getState(dp);
 
     if (!state) {
-
-        logDebug(
-            `(f) dpRead| Kein State für '${dp}'.`
-        );
-
+        logDebug(`(f) dpRead| Kein State für '${dp}'.`);
         return defaultValue;
     }
 
@@ -306,37 +401,24 @@ function dpRead(dp, defaultValue = null) {
  * Schreiben in Datenpunkt
  * =========================================================================
  */
-async function dpWrite(id, value, ack = false) {
+async function dpWrite(id, value, ack = false, _project = null) {
 
-    const dp = resolveDp(id);
+    //const dp = resolveDp(id);
+	const dp = _project ? resolveDpForProject(id, _project) : resolveDp(id);
 
-    logDebug(
-        `(f) dpWrite| Resolve: ${id} => ${dp}`
-    );
+    logDebug(`(f) dpWrite| Resolve: ${id} => ${dp}`);
 
     if (!_iob.existsObject(dp)) {
-
-        _iob.log(
-            `(f) dpWrite| Datenpunkt "${dp}" existiert nicht.`,
-            "warn"
+        _iob.log(`(f) dpWrite| Datenpunkt "${dp}" existiert nicht.`, "warn"
         );
-
         return false;
     }
 
     try {
-
         await _iob.setStateAsync(dp, value, ack);
-
         return true;
-
     } catch (err) {
-
-        _iob.log(
-            `(f) dpWrite| ${err}`,
-            "warn"
-        );
-
+        _iob.log(`(f) dpWrite| ${err}`, "warn");
         return false;
     }
 }
@@ -348,12 +430,9 @@ async function dpWrite(id, value, ack = false) {
  * Prüfen ob Datenpunkt vorhanden ist 
  * =========================================================================
  */
-function dpExists(id) {
+function dpExists(id, _project = null) {
 
-    if (!_iob) {
-        throw new Error("(f) dpExists| Helper nicht initialisiert.");
-    }
-
+    if (!_iob) {throw new Error("(f) dpExists| Helper nicht initialisiert.");}
     return _iob.existsState(resolveDp(id));
 }
 
@@ -365,40 +444,25 @@ function dpExists(id) {
  * Löschen eines Datenpunkts
  * =========================================================================
  */
-async function dpDelete(id) {
+async function dpDelete(id, _project = null) {
 
-    if (!_iob) {
-        throw new Error("(f) dpDelete| Helper nicht initialisiert.");
-    }
+    if (!_iob) {throw new Error("(f) dpDelete| Helper nicht initialisiert.");}
 
-    const dp = resolveDp(id);
+    //const dp = resolveDp(id);
+	const dp = _project ? resolveDpForProject(id, _project) : resolveDp(id);
 
     if (!_iob.existsObject(dp)) {
-
-        logDebug(
-            `(f) dpDelete| Datenpunkt "${dp}" existiert nicht.`
-        );
-
+		logDebug(`(f) dpDelete| Datenpunkt "${dp}" existiert nicht.`);
         return true;
     }
 
-    logDebug(
-        `(f) dpDelete| Lösche Datenpunkt "${dp}"`
-    );
+    logDebug(`(f) dpDelete| Lösche Datenpunkt "${dp}"`);
 
     try {
-
         await _iob.deleteStateAsync(dp);
-
         return true;
-
     } catch (error) {
-
-        _iob.log(
-            `(f) dpDelete| Fehler beim Löschen von "${dp}": ${error}`,
-            "warn"
-        );
-
+        _iob.log(`(f) dpDelete| Fehler beim Löschen von "${dp}": ${error}`, "warn");
         return false;
     }
 }
@@ -424,29 +488,23 @@ async function dpCreateObject({
     type,
     id,
     name = "",
-    desc = ""
+    desc = "",
+    _project = null
 }) {
 
     if (!_iob) {
-        throw new Error(
-            "(f) dpCreateObject| Helper nicht initialisiert."
-        );
+        throw new Error("(f) dpCreateObject| Helper nicht initialisiert.");
     }
 
     if (!isValidObjectType(type)) {
-        throw new Error(
-            `(f) dpCreateObject| Ungültiger Objekttyp '${type}' für '${id}'.`
-        );
+        throw new Error(`(f) dpCreateObject| Ungültiger Objekttyp '${type}' für '${id}'.`);
     }
 
-    const dp = resolveDp(id);
+    //const dp = resolveDp(id);
+	const dp = _project ? resolveDpForProject(id, _project) : resolveDp(id);
 
     if (_iob.existsObject(dp)) {
-
-        logDebug(
-            `(f) dpCreateObject| Objekt "${dp}" existiert bereits!`
-        );
-
+        logDebug(`(f) dpCreateObject| Objekt "${dp}" existiert bereits!`);
         return dp;
     }
 
@@ -459,23 +517,13 @@ async function dpCreateObject({
         native: {}
     };
 
-    logDebug(
-        `(f) dpCreateObject| Erzeuge ${type} "${dp}"`
-    );
+    logDebug(`(f) dpCreateObject| Erzeuge ${type} "${dp}"`);
 
     try {
-
         await _iob.setObjectAsync(dp, obj);
-
         return dp;
-
     } catch (error) {
-
-        _iob.log(
-            `(f) dpCreateObject| Fehler beim Erzeugen von "${dp}": ${error}`,
-            "warn"
-        );
-
+        _iob.log(`(f) dpCreateObject| Fehler beim Erzeugen von "${dp}": ${error}`, "warn");
         return false;
     }
   }
@@ -486,7 +534,8 @@ async function dpCreateObject({
         dpWrite,
         dpExists,
         dpDelete,
-        dpCreateObject
+        dpCreateObject,
+		withProject
   };
 }
 
