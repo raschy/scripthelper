@@ -214,43 +214,6 @@ function resolveDp(dp) {
     return `${_cfg.project}.${dp}`;
 }
 
-function _resolveDp(dp) {
-
-    if (dp === null || dp === undefined)
-        throw new Error("(f) resolveDp| Datenpunkt-ID fehlt.");
-
-    let original = String(dp);
-    dp = original.trim();
-
-    if (dp.length === 0)
-        throw new Error("(f) resolveDp| Datenpunkt-ID ist leer.");
-
-    if (dp.includes("."))
-        return dp;
-
-    dp = dp.replace(/\s+/g, "_");
-    dp = dp.replace(/[^A-Za-z0-9_\-äöüÄÖÜß]/g, "_");
-    dp = dp.replace(/_+/g, "_");
-    dp = dp.replace(/^[._]+|[._]+$/g, "");
-
-    if (dp.length === 0)
-        throw new Error(
-            "(f) resolveDp| Datenpunkt-ID enthält keine gültigen Zeichen."
-        );
-
-    if (original.trim() !== dp) {
-        logDebug(`(f) resolveDp| '${original}' -> '${dp}'`);
-    }
-
-    if (!_cfg.project) {
-        throw new Error(
-            "(f) resolveDp| Kein Projekt definiert."
-        );
-    }
-
-    return `${_cfg.project}.${dp}`;
-}
-
 
 // ============================================================
 // Datentyp prüfen
@@ -411,9 +374,19 @@ async function dpCreate({
  * dpRead()
  * -------------------------------------------------------------------------
  * Lesen aus Datenpunkt
+ *  
+ *  Aufruf	                                Ergebnis
+ *  ------------------------------------------------
+ *  dpRead(id)	                            val
+ *  dpRead(id, 0)	                        val, Default 0
+ *  dpRead(id, 'ts')	                    Timestamp
+ *  dpRead(id, 'lc')	                    Last Change
+ *  dpRead(id, 'ack')	                    ACK
+ *  dpRead(id, null, 'hm-rpc.0')	        val aus anderem Projekt
+ *  dpRead(id, null, 'lc', 'hm-rpc.0')      Last Change aus anderem Projekt
  * =========================================================================
  */
-function dpRead(id, defaultValue = null, _project = null, field = 'val') {
+function dpRead(id, defaultValue = null, field = 'val', _project = null) {
 
     if (!_iob) {
         throw new Error("(f) dpRead| Helper nicht initialisiert.");
@@ -421,13 +394,18 @@ function dpRead(id, defaultValue = null, _project = null, field = 'val') {
 
     const allowed = ['val', 'ts', 'lc', 'ack'];
 
+    // Kurzschreibweise: dpRead(id, 'lc')
+    if (arguments.length === 2 && allowed.includes(defaultValue)) {
+        field = defaultValue;
+        defaultValue = null;
+    }
+
     if (!allowed.includes(field)) {
         throw new Error(
             `(f) dpRead| Ungültiges Feld: ${field}`
         );
     }
 
-    // Datenpunkt-ID auflösen
     const dp = _project
         ? resolveDpForProject(id, _project)
         : resolveDp(id);
@@ -446,37 +424,8 @@ function dpRead(id, defaultValue = null, _project = null, field = 'val') {
 
     const result = state[field];
 
-    if (result === null || result === undefined) {
-        return defaultValue;
-    }
-
-    return result;
+    return result ?? defaultValue;
 }
-
-function _dpRead(id, defaultValue = null, _project = null) {
-    if (!_iob) {throw new Error("(f) dpRead| Helper nicht initialisiert.");}
-	
-    //const dp = resolveDp(id);
-	const dp = _project ? resolveDpForProject(id, _project) : resolveDp(id);
-
-    if (!_iob.existsObject(dp)) {
-        logDebug(`(f) dpRead| '${dp}' existiert nicht.`);
-        return defaultValue;
-    }
-
-    const state = _iob.getState(dp);
-
-    if (!state) {
-        logDebug(`(f) dpRead| Kein State für '${dp}'.`);
-        return defaultValue;
-    }
-
-    if (state.val === null || state.val === undefined)
-        return defaultValue;
-
-    return state.val;
-}
-
 
 /**
  * =========================================================================
