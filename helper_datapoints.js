@@ -181,6 +181,50 @@ function resolveDp(dp) {
     if (dp.length === 0)
         throw new Error("(f) resolveDp| Datenpunkt-ID ist leer.");
 
+    if (!_cfg.project) {
+        throw new Error(
+            "(f) resolveDp| Kein Projekt definiert."
+        );
+    }
+
+    // Bereits vollständige Projekt-ID?
+    if (dp === _cfg.project || dp.startsWith(_cfg.project + "."))
+        return dp;
+
+    // Relative ID bereinigen
+    dp = dp.replace(/\s+/g, "_");
+    dp = dp.replace(/[^A-Za-z0-9_\-äöüÄÖÜß.]/g, "_");
+    dp = dp.replace(/_+/g, "_");
+    dp = dp.replace(/\.{2,}/g, ".");
+    dp = dp.replace(/^[._]+|[._]+$/g, "");
+
+    if (dp.length === 0)
+        throw new Error(
+            "(f) resolveDp| Datenpunkt-ID enthält keine gültigen Zeichen."
+        );
+
+    if (original.trim() !== dp) {
+        logDebug(`(f) resolveDp| '${original}' -> '${dp}'`);
+    }
+
+    // Vollständige Fremd-ID unverändert übernehmen
+    if (/^[A-Za-z0-9_-]+\.\d+\./.test(dp))
+        return dp;
+
+    return `${_cfg.project}.${dp}`;
+}
+
+function _resolveDp(dp) {
+
+    if (dp === null || dp === undefined)
+        throw new Error("(f) resolveDp| Datenpunkt-ID fehlt.");
+
+    let original = String(dp);
+    dp = original.trim();
+
+    if (dp.length === 0)
+        throw new Error("(f) resolveDp| Datenpunkt-ID ist leer.");
+
     if (dp.includes("."))
         return dp;
 
