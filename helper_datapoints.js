@@ -413,7 +413,47 @@ async function dpCreate({
  * Lesen aus Datenpunkt
  * =========================================================================
  */
-function dpRead(id, defaultValue = null, _project = null) {
+function dpRead(id, defaultValue = null, _project = null, field = 'val') {
+
+    if (!_iob) {
+        throw new Error("(f) dpRead| Helper nicht initialisiert.");
+    }
+
+    const allowed = ['val', 'ts', 'lc', 'ack'];
+
+    if (!allowed.includes(field)) {
+        throw new Error(
+            `(f) dpRead| Ungültiges Feld: ${field}`
+        );
+    }
+
+    // Datenpunkt-ID auflösen
+    const dp = _project
+        ? resolveDpForProject(id, _project)
+        : resolveDp(id);
+
+    if (!_iob.existsObject(dp)) {
+        logDebug(`(f) dpRead| '${dp}' existiert nicht.`);
+        return defaultValue;
+    }
+
+    const state = _iob.getState(dp);
+
+    if (!state) {
+        logDebug(`(f) dpRead| Kein State für '${dp}'.`);
+        return defaultValue;
+    }
+
+    const result = state[field];
+
+    if (result === null || result === undefined) {
+        return defaultValue;
+    }
+
+    return result;
+}
+
+function _dpRead(id, defaultValue = null, _project = null) {
     if (!_iob) {throw new Error("(f) dpRead| Helper nicht initialisiert.");}
 	
     //const dp = resolveDp(id);
