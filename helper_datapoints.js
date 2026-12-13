@@ -481,7 +481,7 @@ async function dpDelete(id, _project = null) {
  * @param {string} dpId Datenpunkt-ID
  * @returns {string} Lesbarer Name
  */
-function getDeviceName(dpId) {
+function getDeviceName(dpId, _project = null) {
 
     // Ungültige Eingabe abfangen
     if (typeof dpId !== 'string' || !dpId.trim()) {
