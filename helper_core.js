@@ -375,8 +375,7 @@ function isTimeInRange(range) {
 
 function zeitZuMinuten(ZeitStr) {
 
-    const [h, m] =
-        ZeitStr.split(':').map(Number);
+    const [h, m] = ZeitStr.split(':').map(Number);
 
     return h * 60 + m;
 }
@@ -405,11 +404,12 @@ function formatTime(ts) {
 
 // -------------------------------------------------------------------------
 
-function ts2Time(unixTimestamp) {
+function timestampToTime(unixTimestamp) {
 
-    const dateTs =
-        new Date(unixTimestamp);
-
+    if (unixTimestamp === null || unixTimestamp === undefined) {
+        return '';
+    }
+    const dateTs = new Date(unixTimestamp);
 
     return (
         `${dateTs.getHours().toString().padStart(2, '0')}:` +
@@ -439,11 +439,7 @@ function weekOfYear(date) {
     // Donnerstag bestimmt die ISO-Woche
     d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7);
 
-    const week1 = new Date(
-        d.getFullYear(),
-        0,
-        4
-    );
+    const week1 = new Date(d.getFullYear(), 0, 4);
 
     return 1 + Math.round(
         ((d - week1) / 86400000
@@ -458,7 +454,6 @@ function makeCronString(Schaltzeit) {
 
     const [hours, minutes, seconds] =
         Schaltzeit.split(':').map(Number);
-
 
     return (
         seconds + " " +
@@ -488,12 +483,12 @@ module.exports = {
 
     timeToSeconds,
     secondsToTime,
+    timestampToTime,
     addMinutes,
     addSeconds,
     isTimeInRange,
     zeitZuMinuten,
     formatTime,
-    ts2Time,
     dayOfYear,
     weekOfYear,
     makeCronString
