@@ -481,39 +481,9 @@ async function dpDelete(id, _project = null) {
  * @param {string} dpId Datenpunkt-ID
  * @returns {string} Lesbarer Name
  */
-function _getDeviceName(dpId, _project = null) {
+function getDeviceName(dpId) {
 
     // Ungültige Eingabe abfangen
-    if (typeof dpId !== 'string' || !dpId.trim()) {
-        return '';
-    }
-
-    const parts = dpId.split('.');
-
-    // Übergeordnete Device-Objekte suchen
-    while (parts.length > 2) {
-        parts.pop();
-
-        const obj = getObject(parts.join('.'));
-
-        if (obj?.type === 'device' && obj.common?.name) {
-            return String(obj.common.name);
-        }
-    }
-
-    // Fallback: Name des ursprünglichen Datenpunkts
-    const obj = getObject(dpId);
-
-    if (obj?.common?.name) {
-        return String(obj.common.name);
-    }
-
-    // Letzter Fallback: letzter Bestandteil der ID
-    return parts.length ? dpId.split('.').pop() : '';
-}
-
-function getDeviceName(dpId, _project = null) {
-
     if (typeof dpId !== 'string' || !dpId.trim()) {
         return '';
     }
