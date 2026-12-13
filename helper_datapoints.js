@@ -580,7 +580,8 @@ async function dpCreateObject({
         dpExists,
         dpDelete,
         dpCreateObject,
-		withProject
+		withProject,
+        getDeviceName
   };
 }
 
