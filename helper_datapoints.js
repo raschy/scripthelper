@@ -175,7 +175,7 @@ function resolveDp(dp) {
     if (dp === null || dp === undefined)
         throw new Error("(f) resolveDp| Datenpunkt-ID fehlt.");
 
-    let original = String(dp);
+    const original = String(dp);
     dp = original.trim();
 
     if (dp.length === 0)
@@ -189,6 +189,11 @@ function resolveDp(dp) {
 
     // Bereits vollständige Projekt-ID?
     if (dp === _cfg.project || dp.startsWith(_cfg.project + "."))
+        return dp;
+
+    // Vollständige Adapter-ID?
+    // Unverändert übernehmen, NICHT bereinigen!
+    if (/^[^.]+\.\d+\./.test(dp))
         return dp;
 
     // Relative ID bereinigen
@@ -207,13 +212,8 @@ function resolveDp(dp) {
         logDebug(`(f) resolveDp| '${original}' -> '${dp}'`);
     }
 
-    // Vollständige Fremd-ID unverändert übernehmen
-    if (/^[A-Za-z0-9_-]+\.\d+\./.test(dp))
-        return dp;
-
     return `${_cfg.project}.${dp}`;
 }
-
 
 // ============================================================
 // Datentyp prüfen

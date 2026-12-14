@@ -419,6 +419,27 @@ function timestampToTime(unixTimestamp) {
     );
 }
 
+// -------------------------------------------------------------------------
+
+function msToDuration(ms) {
+
+    if (typeof ms !== 'number' || !Number.isFinite(ms)) {
+        return '';
+    }
+
+    const sign = ms < 0 ? '-' : '';
+    ms = Math.abs(ms);
+
+    const hours = Math.floor(ms / 3600000);
+    const minutes = Math.floor((ms % 3600000) / 60000);
+    const seconds = Math.floor((ms % 60000) / 1000);
+    const millis = Math.floor(ms % 1000);
+
+    return `${sign}${String(hours).padStart(2, '0')}:` +
+           `${String(minutes).padStart(2, '0')}:` +
+           `${String(seconds).padStart(2, '0')}.` +
+           `${String(millis).padStart(3, '0')}`;
+}
 
 // -------------------------------------------------------------------------
 
@@ -484,6 +505,7 @@ module.exports = {
     timeToSeconds,
     secondsToTime,
     timestampToTime,
+    msToDuration,
     addMinutes,
     addSeconds,
     isTimeInRange,
