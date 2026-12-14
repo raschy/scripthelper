@@ -74,8 +74,8 @@ function withProject(project) {
             });
         },
 
-        dpRead: function(id, defaultValue = null) {
-            return dpRead(id, defaultValue, project);
+        dpRead: function(id, defaultValue = null, field = 'val') {
+            return dpRead(id, defaultValue, field, project);
         },
 
         dpWrite: async function(id, value, ack = false) {

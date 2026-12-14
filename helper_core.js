@@ -14,8 +14,7 @@ function round(wert, dez = 2) {
 
     const umrechnungsfaktor = Math.pow(10, dez);
 
-    return Math.round(wert * umrechnungsfaktor)
-         / umrechnungsfaktor;
+    return Math.round(wert * umrechnungsfaktor) / umrechnungsfaktor;
 }
 
 
@@ -28,11 +27,8 @@ function truncateDecimals(num, digits = 3) {
     }
 
     const multiplier = Math.pow(10, digits);
-    const expandNum =
-        Number((Math.abs(num) * multiplier).toPrecision(15));
-
-    const adjustedNum =
-        Math.round(expandNum) / multiplier * Math.sign(num);
+    const expandNum = Number((Math.abs(num) * multiplier).toPrecision(15));
+    const adjustedNum = Math.round(expandNum) / multiplier * Math.sign(num);
 
     return adjustedNum;
 }
@@ -146,12 +142,10 @@ function parseJSON(value, def = null) {
         return def;
     }
 
-
     function trimDeep(v) {
 
         if (Array.isArray(v))
             return v.map(trimDeep);
-
 
         if (typeof v === 'object' && v !== null) {
 
@@ -170,7 +164,6 @@ function parseJSON(value, def = null) {
             return out;
         }
 
-
         if (typeof v === 'string')
             return v.trim();
 
@@ -178,25 +171,19 @@ function parseJSON(value, def = null) {
         return v;
     }
 
-
     if (typeof value === 'object')
         return trimDeep(value);
-
 
     if (typeof value === 'string') {
 
         try {
-
             const parsed = JSON.parse(value);
-
             return trimDeep(parsed);
 
         } catch (e) {
-
             return def;
         }
     }
-
 
     return def;
 }
@@ -214,17 +201,13 @@ function timeToSeconds(value) {
              + value.getSeconds();
     }
 
-
     if (typeof value !== 'string')
         return null;
 
-
     const parts = value.trim().split(':');
-
 
     if (parts.length < 2 || parts.length > 3)
         return null;
-
 
     const hours   = Number(parts[0]);
     const minutes = Number(parts[1]);
@@ -232,7 +215,6 @@ function timeToSeconds(value) {
         parts.length === 3
             ? Number(parts[2])
             : 0;
-
 
     if (
         !Number.isInteger(hours) ||
@@ -244,7 +226,6 @@ function timeToSeconds(value) {
     ) {
         return null;
     }
-
 
     return hours * 3600
          + minutes * 60
@@ -259,25 +240,16 @@ function secondsToTime(seconds, withSeconds = true) {
     if (!Number.isFinite(seconds) || seconds < 0)
         return null;
 
-
     seconds = Math.floor(seconds) % 86400;
 
-
-    const hours =
-        Math.floor(seconds / 3600);
-
-    const minutes =
-        Math.floor((seconds % 3600) / 60);
-
-    const secs =
-        seconds % 60;
-
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
 
     const result =
         String(hours).padStart(2, '0') +
         ':' +
         String(minutes).padStart(2, '0');
-
 
     return withSeconds
         ? result + ':' +
@@ -295,14 +267,8 @@ function addMinutes(time, minutes) {
     if (seconds === null)
         return null;
 
-
-    let result =
-        seconds + minutes * 60;
-
-
-    result =
-        ((result % 86400) + 86400) % 86400;
-
+    let result = seconds + minutes * 60;
+    result = ((result % 86400) + 86400) % 86400;
 
     return secondsToTime(result, false);
 }
@@ -314,14 +280,12 @@ function addSeconds(time, seconds) {
 
     const base = timeToSeconds(time);
 
-
     if (
         base === null ||
         !Number.isFinite(seconds)
     ) {
         return null;
     }
-
 
     return secondsToTime(base + seconds);
 }
@@ -331,19 +295,13 @@ function addSeconds(time, seconds) {
 
 function isTimeInRange(range) {
 
-    const [start, end] =
-        range.split('-');
+    const [start, end] = range.split('-');
 
+    const startSeconds = timeToSeconds(start);
 
-    const startSeconds =
-        timeToSeconds(start);
+    const endSeconds = timeToSeconds(end);
 
-    const endSeconds =
-        timeToSeconds(end);
-
-    const nowSeconds =
-        timeToSeconds(new Date());
-
+    const nowSeconds = timeToSeconds(new Date());
 
     if (
         startSeconds === null ||
@@ -352,7 +310,6 @@ function isTimeInRange(range) {
         return false;
     }
 
-
     if (startSeconds <= endSeconds) {
 
         return (
@@ -360,7 +317,6 @@ function isTimeInRange(range) {
             nowSeconds <= endSeconds
         );
     }
-
 
     // Über Mitternacht
 
@@ -376,7 +332,6 @@ function isTimeInRange(range) {
 function zeitZuMinuten(ZeitStr) {
 
     const [h, m] = ZeitStr.split(':').map(Number);
-
     return h * 60 + m;
 }
 
@@ -389,7 +344,6 @@ function formatTime(ts) {
 
     const pad = n =>
         n.toString().padStart(2, "0");
-
 
     return (
         `${pad(d.getDate())}.` +
@@ -473,8 +427,7 @@ function weekOfYear(date) {
 
 function makeCronString(Schaltzeit) {
 
-    const [hours, minutes, seconds] =
-        Schaltzeit.split(':').map(Number);
+    const [hours, minutes, seconds] = Schaltzeit.split(':').map(Number);
 
     return (
         seconds + " " +
